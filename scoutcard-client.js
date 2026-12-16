@@ -63,8 +63,17 @@ export function mountAuth(onSession, returnPath = '/') {
       initialized = true;
       currentId = id;
       // Never call Supabase from inside the synchronous auth notification.
-      setTimeout(() => Promise.resolve(onSession(user)).catch(error => {
-        note.textContent = friendlyError(error);
+      setTimeout(() => Promise.resolve().then(async () => {
+        // Run outside the auth notification lock. The database verifies the
+        // email and derives ownership from auth.uid(), never a browser ID.
+        if (user && !parentDashboard) {
+          const {error} = await withTimeout(db.rpc('ensure_scoutcard_athlete_profile'));
+          if (error) throw error;
+        }
+        if (currentId !== id) return;
+        await onSession(user);
+      }).catch(error => {
+        if (currentId === id) note.textContent = friendlyError(error) + ' Refresh to retry loading your account.';
       }), 0);
     }
     // Only clean an auth callback after Supabase has supplied a user. This
@@ -96,7 +105,11 @@ export function mountAuth(onSession, returnPath = '/') {
     try {
       const { error } = await withTimeout(db.auth.signInWithOtp({
         email: email.value.trim().toLowerCase(),
-        options: { emailRedirectTo: new URL(returnPath, siteOrigin).href }
+        options: {
+          emailRedirectTo: new URL(returnPath, siteOrigin).href,
+          // Provisioning intent only; this is never an authorization claim.
+          data: {scoutcard_signup_kind: parentDashboard ? 'parent' : 'athlete'}
+        }
       }));
       if (error) throw error;
       receiptTitle.textContent='Check your email: '+email.value.trim();receipt.hidden=false;

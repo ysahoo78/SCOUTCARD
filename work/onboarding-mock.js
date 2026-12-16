@@ -40,11 +40,18 @@ createClient=function(){
   }).then(resolve,reject);}
  }();
  client.rpc=async(name,args)=>{
-  if(!['save_scoutcard_draft','publish_scoutcard_draft','unpublish_scoutcard_profile','delete_scoutcard_draft'].includes(name))return legacyRpc(name,args);
+  if(!['ensure_scoutcard_athlete_profile','skip_scoutcard_onboarding','save_scoutcard_draft','publish_scoutcard_draft','unpublish_scoutcard_profile','delete_scoutcard_draft'].includes(name))return legacyRpc(name,args);
   state.calls.push([name,structuredClone(args)]);
   if(!state.signedIn)return result(null,{message:'Sign in first'});
   if(state.slowSave)await new Promise(r=>setTimeout(r,250));
-  const data=read();let draft=data.drafts.find(d=>d.profile_id===args.athlete_id),profile=data.profiles.find(p=>p.id===args.athlete_id)||state.profile?.id===args.athlete_id&&state.profile;
+  const data=read();
+  if(name==='ensure_scoutcard_athlete_profile'){
+   if(state.failEnsure)return result(null,{message:'Profile creation unavailable'});
+   if(!data.profiles.some(p=>p.id===user.id))data.profiles.push({id:user.id,slug:'athlete-'+user.id.replaceAll('-',''),display_name:null,sport:null,details:{},is_public:false,parent_managed:false});
+   write(data);return result(null);
+  }
+  if(name==='skip_scoutcard_onboarding')return result(null);
+  let draft=data.drafts.find(d=>d.profile_id===args.athlete_id),profile=data.profiles.find(p=>p.id===args.athlete_id)||state.profile?.id===args.athlete_id&&state.profile;
   if(name==='save_scoutcard_draft'){
    if(state.failSave)return result(null,{message:'Save rejected. Retry your connection.'});
    if(draft&&args.expected_version==null)return result(structuredClone(draft));
