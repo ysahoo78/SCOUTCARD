@@ -9,7 +9,7 @@ const form = $('athlete-form'), save = $('save-profile'), status = $('profile-st
 let user = null, emailBuilder = null;
 let connectedCard = false, cardsChecked = false;
 let purchased = null, accountVersion = 0;
-const dashboard=createAthleteDashboard({review:()=>editor.review()});
+const dashboard=createAthleteDashboard({review:()=>{builder.hidden=false;editor.review();},complete:index=>{builder.hidden=false;index==null?editor.resume():editor.goTo(index);}});
 function purchaseGuidance(){
  dashboard.update({connected:cardsChecked?connectedCard:null,purchased});
  document.querySelectorAll('[data-card-purchase]').forEach(link=>link.hidden=connectedCard||purchased===true);
@@ -17,6 +17,7 @@ function purchaseGuidance(){
  const box=$('profile-link-box');if(!box.hidden){box.querySelector('.next-links a').hidden=connectedCard||purchased===true;if(purchased===true&&!connectedCard)box.querySelector('.next-note').textContent='A card purchase is confirmed for this account. Don’t pay again for the same card. When the physical card arrives, activate it using its private code. Buying does not automatically activate it.';}
 }
 const editor=createProfileOnboarding({db,
+ onSkipped:()=>{builder.hidden=true;location.hash='#setup';document.getElementById('dashboard-title').focus();},
  onDirty:dirty=>dashboard.update({dirty}),
  onSaved:record=>{if(user&&record.owner_id===user.id&&record.profile_id===user.id){dashboard.update({record});emailBuilder?.setContext({ownerId:user.id,profileId:record.profile_id,name:record.payload.display_name});}},
  onPublished:profile=>{dashboard.update({profile,record:editor.record,dirty:false});showLink(profile.slug,profile.is_public);loadCards(user.id);}

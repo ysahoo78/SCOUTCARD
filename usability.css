@@ -55,3 +55,7 @@ body.authenticated #athlete-form{min-width:0}
  body.authenticated .profile-box{display:block}
  body input:not([type=checkbox]):not([type=radio]),body select,body textarea{font-size:16px!important}
 }
+#profile-checklist{display:grid;gap:8px;list-style:none;padding:0;margin:20px 0 0}
+#profile-checklist button{width:100%;text-align:left;white-space:normal;min-height:44px}
+#profile-checklist button:focus-visible{outline:3px solid #467ee8;outline-offset:3px}
+#profile-checklist button{border:1px solid #a9bbd7;border-radius:8px;background:#f7f9fd;color:#17233b;font:600 14px/1.5 'DM Sans',system-ui,sans-serif;padding:10px 14px;cursor:pointer}

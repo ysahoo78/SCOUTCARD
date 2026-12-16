@@ -15,6 +15,10 @@ Static athlete profile website, deployed through this repository to Vercel. Auth
 
 The homepage starts with the digital profile, the $5 physical-card price, an example profile, and one primary setup action. The age gate stays in place but never focuses itself on initial load; on the setup tab it follows the introduction and roadmap. The college-organization marquee was replaced with Raymond Shaw's owner-approved paraphrased personal recommendation and supplied portrait, with friendship and non-institutional-endorsement disclosures. Founder biographies use information supplied by the owners; initials are used instead of unsupplied founder photographs.
 
+## Verified athlete signup
+
+See `VERIFIED-PROFILES.md` for automatic private profile creation after email verification, optional onboarding, completion tracking, and the database-first rollout order. Apply `verified-athlete-profiles.sql` before deploying its matching client changes.
+
 ## Database
 
 `athletelink-setup.sql` is the current idempotent schema/migration despite its historical filename. It has been applied to the SCOUTCARD project. It creates no sample records. Browser credentials must remain publishable-only; never add service-role or Stripe secret keys here.

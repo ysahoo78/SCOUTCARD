@@ -19,14 +19,25 @@ document.getElementById('run').onclick=async()=>{
   await wait(()=>win().testState.calls.some(c=>c[0]==='email'));ok(win().testState.calls.filter(c=>c[0]==='email').length===1,'Duplicate sign-in clicks send one mocked request');
   ok(database().drafts.length===0,'Interrupted sign-in does not create a profile or draft');
   win().testSignIn();await wait(()=>$('name')&&!$('name').disabled,'private draft loaded');
-  ok(database().drafts.length===1&&database().profiles.length===0,'Successful authentication creates one empty private draft, not a public profile');
+  ok(database().drafts.length===1&&database().profiles.length===1&&!database().profiles[0].is_public,'Successful authentication creates one private profile and saved draft');
   ok(step()===0&&!$('grad').required,'Short Basics with optional graduation year');
+  ok($('dashboard-profile-state').textContent.includes('Profile created')&&$('profile-checklist').textContent.includes('Not added yet'),'Dashboard shows created private profile and completion checklist');
+  await click('wizard-later');await wait(()=>$('profile').hidden);
+  ok(!$('athlete-workspace').hidden&&!database().profiles[0].is_public,'Skipping empty setup opens account with private profile');
+  await click('dashboard-complete');await wait(()=>!$('profile').hidden);
+  await click('wizard-skip');await wait(()=>step()===1);ok(!database().drafts[0].payload.display_name,'Basics can be skipped without inventing name or stats');
+  await click('wizard-back');await wait(()=>step()===0);
+  win().testState.failSave=true;input('position','Saved later');await click('wizard-later');await wait(()=>$('profile-status').dataset.state==='error');
+  ok(!$('profile').hidden&&$('position').value==='Saved later','Skip setup refuses to leave when the latest save fails');
+  win().testState.failSave=false;await click('wizard-retry');await wait(saved);
+
+
   ok($('draft-purchase-title').textContent==='Your draft is saved. You can order your card now.'&&!$('draft-purchase').hidden,'Server-confirmed empty private draft can order without finishing Basics');
   ok($('draft-purchase').textContent.includes('Already bought a card? Don’t pay again.'),'Unknown purchase status includes a clear duplicate-payment warning');
   win().testState.slowSave=true;input('name','Partial before purchase');$('draft-buy').click();$('draft-buy').click();
   ok(!win().location.hash.includes('order')&&!$('draft-purchase-title').textContent.includes('Your draft is saved.'),'Dirty draft does not claim Saved or navigate before acknowledgment');
   await wait(()=>win().location.hash==='#order');win().testState.slowSave=false;
-  ok(database().drafts[0].payload.display_name==='Partial before purchase'&&!database().profiles.length,'Purchase navigation confirms even an incomplete draft without publishing');
+  ok(database().drafts[0].payload.display_name==='Partial before purchase'&&!database().profiles[0].is_public,'Purchase navigation confirms even an incomplete draft without publishing');
   doc().querySelector('[data-mode="setup"]').click();await wait(()=>win().location.hash==='#setup');ok($('name').value==='Partial before purchase','Buying and back preserves partial form and step');
   win().testState.failSave=true;input('name','Unsaved before purchase');$('draft-buy').click();await wait(()=>$('profile-status').dataset.state==='error');
   ok(win().location.hash==='#setup'&&$('name').value==='Unsaved before purchase'&&!$('draft-purchase-title').textContent.includes('Your draft is saved.'),'Failed purchase-navigation save retains edits and never claims Saved');
@@ -45,12 +56,12 @@ document.getElementById('run').onclick=async()=>{
   await click('wizard-next');await wait(()=>step()===1);ok(database().drafts[0].payload.display_name==='Synthetic Athlete','Next confirms server save before moving forward');
   input('team','Synthetic School');await click('wizard-back');await wait(()=>step()===0);await click('wizard-next');await wait(()=>step()===1);ok($('team').value==='Synthetic School','Back and Next preserve entered optional information');
   await click('wizard-skip');await wait(()=>step()===2);await click('wizard-skip');await wait(()=>step()===3);await click('wizard-skip');await wait(()=>step()===4);
-  ok(!$('is-public').checked&&database().profiles.length===0,'Skipped optional sections remain private and publication is not preselected');
+  ok(!$('is-public').checked&&!database().profiles.some(p=>p.is_public),'Skipped optional sections remain private and publication is not preselected');
   ok(doc().documentElement.scrollWidth<=frame.clientWidth+1,'Athlete wizard fits phone-width layout');
   ok(doc().querySelector('.wizard-review').textContent.includes('Synthetic Athlete'),'Review shows entered data');
   await load('index.html#setup');await wait(()=>$('name')&&!$('name').disabled);ok($('name').value==='Synthetic Athlete'&&step()===4,'Refresh resumes server draft and step');
   await click('wizard-back');await wait(()=>step()===3);input('highlight','javascript:alert(1)');await click('wizard-next');await wait(()=>step()===4);$('is-public').checked=true;await click('save-profile');await wait(()=>step()===3);
-  ok(database().profiles.length===0&&$('profile-status').textContent.includes('valid http'),'Unsafe highlight schemes still block publication with a field error');
+  ok(!database().profiles.some(p=>p.is_public)&&$('profile-status').textContent.includes('valid http'),'Unsafe highlight schemes still block publication with a field error');
   input('highlight','www.youtube.com/watch?v=ixg8KKxrhsM');await click('wizard-next');await wait(()=>step()===4);
   ok(database().drafts[0].payload.highlight_url==='https://www.youtube.com/watch?v=ixg8KKxrhsM','Bare highlight URL autosaves with https and retains its video query');
   win().testState.failSave=true;input('bio','Keep these unsaved changes');await wait(()=>$('profile-status').dataset.state==='error');ok($('bio').value.includes('Keep these'),'Failed saves retain input and show actionable error');
@@ -58,7 +69,7 @@ document.getElementById('run').onclick=async()=>{
   win().testState.failSave=false;await click('wizard-retry');await wait(saved);ok(database().drafts[0].payload.details.bio.includes('Keep these'),'Explicit retry confirms retained data on server');
   win().testState.failAfterAck=true;input('bio','Ambiguous timeout');await wait(()=>$('profile-status').dataset.state==='error');const version=database().drafts[0].version;await click('wizard-retry');await wait(saved);ok(database().drafts[0].version===version,'Retry after an ambiguous response does not duplicate save');
   const legacy=database();legacy.drafts[0].payload.highlight_url='www.youtube.com/watch?v=ixg8KKxrhsM';localStorage.setItem('qa-onboarding-db',JSON.stringify(legacy));await load('index.html#setup');await wait(()=>$('name')&&!$('name').disabled);
-  $('is-public').checked=true;win().testState.failPublish=true;await click('save-profile');await wait(()=>$('profile-status').dataset.state==='error');ok(database().profiles.length===0,'Failed publication leaves private draft intact');
+  $('is-public').checked=true;win().testState.failPublish=true;await click('save-profile');await wait(()=>$('profile-status').dataset.state==='error');ok(!database().profiles.some(p=>p.is_public),'Failed publication leaves private draft intact');
   ok(database().drafts[0].payload.highlight_url==='https://www.youtube.com/watch?v=ixg8KKxrhsM'&&$('highlight').value.startsWith('https://'),'Previously saved bare links are corrected and confirmed before publish');
   win().testState.failPublish=false;$('save-profile').click();$('save-profile').click();await wait(()=>$('profile-status').textContent.startsWith('Published.'));
   ok(database().profiles.length===1&&win().testState.calls.filter(c=>c[0]==='publish_scoutcard_draft').length===2,'Duplicate successful publish clicks issue one request (plus prior failed request)');
@@ -77,6 +88,7 @@ document.getElementById('run').onclick=async()=>{
   await click('signout');await wait(()=>$('profile').hidden);ok(!$('name').value&&$('athlete-workspace').hidden,'Sign-out clears private fields and inbox');
   await load('family.html');await wait(()=>$('parent-adult-entry'));
   $('parent-adult-entry').checked=true;$('parent-entry-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await wait(()=>win().testState&&$('signin-form'),'parent auth');win().testSignIn();await wait(()=>$('new-child')&&!$('new-child').disabled);
+  ok(!win().testState.calls.some(c=>c[0]==='ensure_scoutcard_athlete_profile'),'Parent sign-in does not provision an athlete profile for the parent');
   await click('new-child');await wait(()=>$('name')&&!$('name').disabled);input('child-age-band','under13');input('parent-save-ack',true);$('parent-save-ack').checked=true;$('parent-save-ack').dispatchEvent(new Event('input',{bubbles:true}));input('name','Synthetic Child A');input('sport','Soccer');await click('wizard-next');await wait(()=>step()===1);
   const kidA=database().drafts.find(d=>d.payload.display_name==='Synthetic Child A').profile_id;
   ok(!$('draft-purchase').hidden&&$('draft-purchase').textContent.includes('Each child needs a separate card'),'Parent private draft can buy early with separate-child and permission guidance');
