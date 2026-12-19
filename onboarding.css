@@ -26,3 +26,22 @@
 .onboarding-editor .check,.onboarding-editor .check-label{line-height:1.6;color:#17233b}.onboarding-editor .wizard-step input:not([type=checkbox]):not([type=file]),.onboarding-editor .wizard-step textarea,.onboarding-editor .wizard-step select{background:#fff;color:#17233b;border-color:#aeb9cd}
 .onboarding-editor .wizard-step label{color:#17233b}.onboarding-editor .wizard-step small{color:#4a5870}
 @media(max-width:600px){.wizard-steps{gap:2px}.wizard-steps li{font-size:11px;min-width:48px}.wizard-controls{gap:8px}.wizard-controls button{flex:1}.wizard-review{padding:14px}.wizard-step h3{font-size:22px}}
+
+/* Keep a single clear next action in each step, including narrow phones. */
+.onboarding-editor .wizard-intro{scroll-margin-top:90px;padding:11px 14px;margin:0;font-size:14px;font-weight:700}
+.onboarding-editor .wizard-step .field-feedback{margin:6px 0 12px;color:#a12727;font-size:14px;font-weight:600}
+.onboarding-editor .wizard-controls :is(#wizard-next,#wizard-review-now,#save-profile){font-size:15px;letter-spacing:normal;text-transform:none;border-radius:9px}
+.onboarding-editor[data-current-step="0"] #wizard-review-now,
+.onboarding-editor:not([data-current-step="0"]) #wizard-next,
+.onboarding-editor #save-profile{background:#164bc4!important;color:white!important;border:1px solid #164bc4!important;order:-1}
+.onboarding-editor[data-current-step="0"] #wizard-next{background:white!important;color:#164bc4!important;border:1px solid #9db4e6!important}
+.onboarding-editor #wizard-later,.onboarding-editor #wizard-skip{font-size:13px;padding:8px!important;color:#375277!important;background:transparent!important;border:0!important;text-decoration:underline}
+.onboarding-editor .wizard-review dt{margin-top:12px;font-size:13px;color:#475569}
+.onboarding-editor .wizard-step h3{scroll-margin-top:92px}
+@media(max-width:600px){
+ .onboarding-editor .wizard-controls :is(#wizard-next,#wizard-review-now,#save-profile){flex:1 1 100%;margin:0}
+ .onboarding-editor .wizard-steps{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr 1fr;margin:12px 0!important}
+ .onboarding-editor .wizard-steps li{min-width:0}
+ .onboarding-editor .wizard-steps button{padding:5px 1px!important;overflow-wrap:anywhere;font-size:11px!important;line-height:1.3}
+ .onboarding-editor .wizard-step :is(input,textarea,select){font-size:16px!important}
+}

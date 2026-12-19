@@ -22,6 +22,8 @@ document.getElementById('run').onclick=async()=>{
   ok(database().drafts.length===1&&database().profiles.length===1&&!database().profiles[0].is_public,'Successful authentication creates one private profile and saved draft');
   ok(step()===0&&!$('grad').required,'Short Basics with optional graduation year');
   ok($('dashboard-profile-state').textContent.includes('Profile created')&&$('profile-checklist').textContent.includes('Not added yet'),'Dashboard shows created private profile and completion checklist');
+  await click('wizard-review-now');
+  ok(step()===0&&$('name').getAttribute('aria-invalid')==='true'&&doc().querySelector('.field-feedback')?.textContent.includes('display name'),'Quick review explains missing name beside the field');
   await click('wizard-later');await wait(()=>$('profile').hidden);
   ok(!$('athlete-workspace').hidden&&!database().profiles[0].is_public,'Skipping empty setup opens account with private profile');
   await click('dashboard-complete');await wait(()=>!$('profile').hidden);
@@ -53,9 +55,12 @@ document.getElementById('run').onclick=async()=>{
   ok($('order-note').textContent.includes('not paid yet')&&$('order-known-purchase').hidden,'Checkout redirect does not invent payment confirmation');
   doc().querySelector('[data-mode="setup"]').click();await wait(()=>win().location.hash==='#setup');
   input('name','Synthetic Athlete');input('sport','Track & field');if(!$('sport').value)input('sport','Soccer');
+  await click('wizard-review-now');await wait(()=>step()===4);
+  ok(!doc().querySelector('.wizard-review').textContent.includes('Not added yet')&&!$('is-public').checked,'Quick review hides blank optional fields and keeps consent off');
+  doc().querySelector('.wizard-steps button').click();await wait(()=>step()===0&&!$('wizard-next').disabled);
   await click('wizard-next');await wait(()=>step()===1);ok(database().drafts[0].payload.display_name==='Synthetic Athlete','Next confirms server save before moving forward');
   input('team','Synthetic School');await click('wizard-back');await wait(()=>step()===0);await click('wizard-next');await wait(()=>step()===1);ok($('team').value==='Synthetic School','Back and Next preserve entered optional information');
-  await click('wizard-skip');await wait(()=>step()===2);await click('wizard-skip');await wait(()=>step()===3);await click('wizard-skip');await wait(()=>step()===4);
+  await click('wizard-next');await wait(()=>step()===2);await click('wizard-next');await wait(()=>step()===3);await click('wizard-next');await wait(()=>step()===4);
   ok(!$('is-public').checked&&!database().profiles.some(p=>p.is_public),'Skipped optional sections remain private and publication is not preselected');
   ok(doc().documentElement.scrollWidth<=frame.clientWidth+1,'Athlete wizard fits phone-width layout');
   ok(doc().querySelector('.wizard-review').textContent.includes('Synthetic Athlete'),'Review shows entered data');
@@ -104,7 +109,7 @@ document.getElementById('run').onclick=async()=>{
   ok($('child-age-band').value==='under13'&&$('parent-save-ack').checked,'Returning to a child restores private age group and guardian acknowledgment without reasking');
   ok(database().drafts.find(d=>d.profile_id===kidB).payload.display_name==='Synthetic Child B','Sibling drafts do not overwrite each other');
   await load('family.html');await wait(()=>$('name')?.value==='Synthetic Child A'&&!$('name').disabled);ok($('name').value==='Synthetic Child A','Multiple-child dashboard restores the last selected child, not a sibling');
-  await click('wizard-skip');await wait(()=>step()===2);await click('wizard-skip');await wait(()=>step()===3);input('highlight','youtu.be/ixg8KKxrhsM');await click('wizard-skip');await wait(()=>step()===4);$('is-public').checked=true;await click('save-profile');await wait(()=>$('profile-status').textContent.startsWith('Published.'));
+  await click('wizard-next');await wait(()=>step()===2);await click('wizard-next');await wait(()=>step()===3);input('highlight','youtu.be/ixg8KKxrhsM');await click('wizard-next');await wait(()=>step()===4);$('is-public').checked=true;await click('save-profile');await wait(()=>$('profile-status').textContent.startsWith('Published.'));
   ok(database().profiles.find(p=>p.id===kidA)?.is_public&&!database().profiles.find(p=>p.id===kidB),'Parent publishes only the reviewed child');
   ok(database().profiles.find(p=>p.id===kidA).highlight_url==='https://youtu.be/ixg8KKxrhsM','Parent-managed profiles normalize short YouTube links too');
   input('activation-code','VALID-FAMILY-CARD');$('activation-child-confirm').checked=true;$('parent-activate-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));await wait(()=>$('activation-status').textContent.startsWith('Card connected'));
